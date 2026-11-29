@@ -1,49 +1,69 @@
+
 package com.example.products;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
-import java.util.*;
+import java.util.List;
+import java.util.NoSuchElementException;
 
 @Repository
 public class ProductDao {
 
-    private final Map<Long, Product> products = new HashMap<>();
-    private long sequence = 0;
+    private RowMapper<Product> rowMapper = (rs, rowNum) -> new Product(
+            rs.getLong("id"),
+            rs.getString("name"),
+            rs.getBigDecimal("price"),
+            rs.getInt("stock")
+    );
 
-    public Product create(Product p) {
-        Product created = new Product(
-                ++sequence,
-                p.name(),
-                p.price(),
-                p.stock()
-        );
+    private final JdbcTemplate jdbcTemplate;
 
-        products.put(created.id(), created);
-        return created;
+    public ProductDao(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public Product create(Product product) {
+        String sql = """
+                INSERT INTO products (name, price, stock)
+                VALUES (?, ?, ?)
+                RETURNING id
+                """;
+        Long id = jdbcTemplate.queryForObject(sql, Long.class, product.name(), product.price(), product.stock());
+
+        return new Product(id, product.name(), product.price(), product.stock());
     }
 
     public Product findById(Long id) {
-        Product product = products.get(id);
+        String sql = "SELECT * FROM products WHERE id = ?";
 
-        if (product == null)
-            throw new NoSuchElementException("Product not found");
+        List<Product> products = jdbcTemplate.query(sql, rowMapper, id);
+        if (products.isEmpty()) throw new NoSuchElementException("Product with id: " + id + " not found");
 
-        return product;
+        return products.get(0);
     }
 
     public List<Product> findAll() {
-        return List.copyOf(products.values());
+        String sql = "SELECT * FROM products";
+        return jdbcTemplate.query(sql, rowMapper);
     }
 
-    public void update(Product p) {
-        if (p.id() == null || !products.containsKey(p.id()))
-            throw new NoSuchElementException("Product not found");
+    public void update(Product product) {
+        String sql = """
+                UPDATE products
+                SET name = ?, price = ?, stock = ?
+                WHERE id = ?
+                """;
+        int rows = jdbcTemplate.update(sql, product.name(), product.price(), product.stock(), product.id());
 
-        products.put(p.id(), p);
+        if (rows == 0) throw new NoSuchElementException("Product with id: " + product.id() + " not found");
     }
 
     public void delete(Long id) {
-        if (products.remove(id) == null)
-            throw new NoSuchElementException("Product not found");
+        String sql = "DELETE FROM products WHERE id = ?";
+        int rows = jdbcTemplate.update(sql, id);
+
+        if (rows == 0) throw new NoSuchElementException("Product with id: " + id + " not found");
     }
 }
