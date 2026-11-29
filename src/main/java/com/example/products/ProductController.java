@@ -1,8 +1,10 @@
 
 package com.example.products;
 
+import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -48,41 +50,56 @@ public class ProductController {
         return "products";
     }
 
+    @PostMapping
+    public String create(
+            @Valid @ModelAttribute("product") Product product,
+            BindingResult result,
+            Model model,
+            RedirectAttributes redirectAttributes
+    ) {
+        if (result.hasErrors()) {
+            model.addAttribute("isEdit", false);
+            model.addAttribute("productId", null);
+            return "product-form";
+        }
+        productDao.create(new Product(null, product.name(), product.price(), product.stock()));
+        redirectAttributes.addFlashAttribute("success", "Product created successfully!");
+        return "redirect:/products";
+    }
+
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("product", emptyProduct());
+        model.addAttribute("isEdit", false);
+        model.addAttribute("productId", null);
         return "product-form";
     }
 
-    @PostMapping
-    public String create(
-            @RequestParam String name,
-            @RequestParam BigDecimal price,
-            @RequestParam int stock,
+
+    @PostMapping("/edit/{id}")
+    public String update(
+            @PathVariable Long id,
+            @Valid @ModelAttribute("product") Product product,
+            BindingResult result,
+            Model model,
             RedirectAttributes redirectAttributes
     ) {
-        productDao.create(new Product(null, name, price, stock));
-        redirectAttributes.addFlashAttribute("success", "Product created successfully!");
+        if (result.hasErrors()) {
+            model.addAttribute("isEdit", true);
+            model.addAttribute("productId", id);
+            return "product-form";
+        }
+        productDao.update(new Product(id, product.name(), product.price(), product.stock()));
+        redirectAttributes.addFlashAttribute("success", "Product updated successfully!");
         return "redirect:/products";
     }
 
     @GetMapping("/edit/{id}")
     public String editForm(@PathVariable Long id, Model model) {
         model.addAttribute("product", productDao.findById(id));
+        model.addAttribute("isEdit", true);
+        model.addAttribute("productId", id);
         return "product-form";
-    }
-
-    @PostMapping("/edit/{id}")
-    public String update(
-            @PathVariable Long id,
-            @RequestParam String name,
-            @RequestParam BigDecimal price,
-            @RequestParam int stock,
-            RedirectAttributes redirectAttributes
-    ) {
-        productDao.update(new Product(id, name, price, stock));
-        redirectAttributes.addFlashAttribute("success", "Product updated successfully!");
-        return "redirect:/products";
     }
 
     @PostMapping("/delete/{id}")

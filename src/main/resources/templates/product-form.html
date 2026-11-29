@@ -12,32 +12,30 @@
 
 <div class="form-container">
 
-    <h1 th:text="${product.id() == null ? 'Add Product' : 'Edit Product'}">
+    <h1 th:text="${isEdit} ? 'Edit Product' : 'Add Product'">
         Product
     </h1>
 
-    <form th:action="${product.id() == null ? '/products' : '/products/edit/' + product.id()}" method="post">
+    <form class="product-form" th:object="${product}"
+          th:action="${isEdit ? '/products/edit/' + productId : '/products'}" method="post">
 
-        <label>
+        <label for="name">
             Name
-            <input type="text" name="name" th:value="${product.name()}" maxlength="100" required>
         </label>
+        <input id="name" type="text" th:field="*{name}" maxlength="100" required>
+        <p class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
 
-        <br>
-
-        <label>
-            Price
-            <input type="number" name="price" step="0.01" min="0" th:value="${product.price()}" required>
+        <label for="price">
+            Price (€)
         </label>
+        <input id="price" type="number" th:field="*{price}" step="0.01" min="0" required>
+        <p class="field-error" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></p>
 
-        <br>
-
-        <label>
+        <label for="stock">
             Stock
-            <input type="number" name="stock" min="0" th:value="${product.stock()}" required>
         </label>
-
-        <br>
+        <input id="stock" type="number" th:field="*{stock}" min="0" required>
+        <p class="field-error" th:if="${#fields.hasErrors('stock')}" th:errors="*{stock}"></p>
 
         <div class="form-actions">
 
