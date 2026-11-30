@@ -1,4 +1,3 @@
-
 package com.example.products;
 
 import org.springframework.jdbc.core.JdbcTemplate;

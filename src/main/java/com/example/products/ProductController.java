@@ -1,4 +1,3 @@
-
 package com.example.products;
 
 import jakarta.validation.Valid;
@@ -37,7 +36,11 @@ public class ProductController {
         };
 
         if (direction.equals("desc")) comparator = comparator.reversed();
-        products = products.stream().sorted(comparator).toList();
+
+        products = products
+                .stream()
+                .sorted(comparator)
+                .toList();
 
         model.addAttribute("products", products);
         model.addAttribute("sort", sort);
@@ -62,8 +65,10 @@ public class ProductController {
             model.addAttribute("productId", null);
             return "product-form";
         }
+
         productDao.create(new Product(null, product.name(), product.price(), product.stock()));
         redirectAttributes.addFlashAttribute("success", "Product created successfully!");
+
         return "redirect:/products";
     }
 
@@ -72,6 +77,7 @@ public class ProductController {
         model.addAttribute("product", emptyProduct());
         model.addAttribute("isEdit", false);
         model.addAttribute("productId", null);
+
         return "product-form";
     }
 
@@ -89,8 +95,10 @@ public class ProductController {
             model.addAttribute("productId", id);
             return "product-form";
         }
+
         productDao.update(new Product(id, product.name(), product.price(), product.stock()));
         redirectAttributes.addFlashAttribute("success", "Product updated successfully!");
+
         return "redirect:/products";
     }
 
@@ -99,6 +107,7 @@ public class ProductController {
         model.addAttribute("product", productDao.findById(id));
         model.addAttribute("isEdit", true);
         model.addAttribute("productId", id);
+
         return "product-form";
     }
 
@@ -106,6 +115,7 @@ public class ProductController {
     public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         productDao.delete(id);
         redirectAttributes.addFlashAttribute("success", "Product deleted successfully!");
+
         return "redirect:/products";
     }
 
